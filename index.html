@@ -462,8 +462,8 @@ body.hc #toast{background:#fff;color:#000}
       <div class="carpetas" id="eqCarpetas"></div>
       <div id="eqNuevaCarp" class="subpanel" hidden>
         <h4 style="margin-top:4px">Nueva carpeta</h4>
-        <p class="ayuda" style="margin:0 0 6px">Para un curso con letra (ej: 6° Básico C) o un grupo con nombre propio (ej: Taller PIE). Los estudiantes podrán elegirla al registrarse.</p>
-        <div class="dos"><select id="ncNivel" aria-label="Nivel"></select><select id="ncLetra" aria-label="Letra"></select></div>
+        <p class="ayuda" style="margin:0 0 6px">Para otro nivel (ej: 1° Medio) o un grupo con nombre propio (ej: Taller PIE). Los estudiantes podrán elegirla al registrarse.</p>
+        <select id="ncNivel" aria-label="Nivel"></select>
         <label for="ncOtro">…o un nombre propio (opcional)</label><input type="text" id="ncOtro" maxlength="20" placeholder="Ej: Taller PIE">
         <div class="fila izq"><button class="btn main" id="ncOk">Crear carpeta</button><button class="btn" id="ncNo">Cancelar</button></div>
       </div>
@@ -581,7 +581,7 @@ body.hc #toast{background:#fff;color:#000}
   <label for="apM" id="lMat" data-i="lMat">Apellido materno</label><input type="text" id="apM" maxlength="30" autocomplete="off">
   <div id="cursoBox">
     <label data-i="lCurso">Curso</label>
-    <div class="dos"><select id="cNivel" data-ia="lNivel"></select><select id="cLetra" data-ia="lLetra"></select></div>
+    <select id="cNivel" data-ia="lNivel"></select>
   </div>
   <label id="lav" data-i="lAv">Elige tu avatar</label><div class="opts" id="avs" role="group" aria-labelledby="lav"></div>
   <label id="lco" data-i="lCol">Elige tu color</label><div class="opts" id="cols" role="group" aria-labelledby="lco"></div>
@@ -596,7 +596,7 @@ body.hc #toast{background:#fff;color:#000}
 <dialog id="cursoDlg" lang="es">
   <h2>Cambiar curso</h2>
   <p id="cdNom" style="margin:0 0 6px;font-weight:700"></p>
-  <div class="dos"><select id="cdNivel" aria-label="Nivel"></select><select id="cdLetra" aria-label="Letra"></select></div>
+  <select id="cdNivel" aria-label="Curso"></select>
   <p class="ayuda">Úsalo cuando un estudiante repite, se cambia de curso o quedó mal inscrito.</p>
   <p class="err" id="cdErr"></p>
   <div class="fila izq"><button class="btn" id="cdRepite"></button><button class="btn main" id="cdOk">Guardar</button><button class="btn" data-close>Cancelar</button></div>
@@ -1282,14 +1282,16 @@ function alCambiar(){clearTimeout(tR);tR=setTimeout(async()=>{
 const NIVELES=['1° Básico','2° Básico','3° Básico','4° Básico','5° Básico','6° Básico','7° Básico','8° Básico','1° Medio','2° Medio','3° Medio','4° Medio'];
 const LETRAS=['A','B','C','D','E',''];
 const nivelDe=c=>NIVELES.find(n=>c===n||String(c).startsWith(n+' '))||(String(c).startsWith('Egresado')?'Egresado':'');
-const letraDe=c=>{const n=nivelDe(c);return n?String(c).slice(n.length).trim():''};
-function sigCurso(c){const n=nivelDe(c||'');if(!n||n==='Egresado')return c;const i=NIVELES.indexOf(n);return i===NIVELES.length-1?'Egresado':(NIVELES[i+1]+' '+letraDe(c)).trim()}
-function antCurso(c){const n=nivelDe(c||'');if(!n)return c;const i=n==='Egresado'?NIVELES.length:NIVELES.indexOf(n);return i<=0?c:(NIVELES[i-1]+' '+letraDe(c)).trim()}
+const letraDe=c=>'';   // el colegio tiene un solo curso por nivel: sin letras
+const sinLetra=c=>nivelDe(c)||c;
+const normU=u=>(u&&u.rol==='estudiante'&&u.curso?Object.assign(u,{curso:sinLetra(u.curso)}):u);
+function sigCurso(c){const n=nivelDe(c||'');if(!n||n==='Egresado')return c;const i=NIVELES.indexOf(n);return i===NIVELES.length-1?'Egresado':NIVELES[i+1]}
+function antCurso(c){const n=nivelDe(c||'');if(!n)return c;const i=n==='Egresado'?NIVELES.length:NIVELES.indexOf(n);return i<=0?c:NIVELES[i-1]}
 const ordenCurso=(a,b)=>{const f=c=>{const n=nivelDe(c);return n==='Egresado'?99:n?NIVELES.indexOf(n):50};return(f(a)-f(b))||String(a).localeCompare(String(b))};
 /* Carpetas: 5° a 8° Básico y Equipo educativo vienen fijas; el equipo puede agregar otras */
 const CARP_BASE=['5° Básico','6° Básico','7° Básico','8° Básico'],CARP_EQ='Equipo educativo';
 function carpetasCurso(){
-  const extra=ELEM.filter(e=>e.tipo==='carpeta').map(e=>e.datos.n).filter(Boolean);
+  const extra=ELEM.filter(e=>e.tipo==='carpeta').map(e=>e.datos.n).filter(Boolean).map(sinLetra);
   const l=[...CARP_BASE,...extra];
   // si hay estudiantes en un curso que ninguna carpeta cubre (ej: tras pasar a 1° Medio), se agrega su nivel
   USERS.filter(u=>u.rol==='estudiante'&&u.curso).forEach(u=>{if(!l.some(c=>cubre(c,u.curso)))l.push(nivelDe(u.curso)||u.curso)});
@@ -1433,7 +1435,7 @@ async function pintaEntrar(){
     modoEnt='est';dibujaUsuarios();
     $('usuarios').replaceChildren(el('p',{className:'err',textContent:errTx(r.error)}),el('button',{className:'btn',textContent:tx('reintentar'),onclick:pintaEntrar}));return;
   }
-  USERS=r.usuarios||[];dibujaUsuarios();
+  USERS=(r.usuarios||[]).map(normU);dibujaUsuarios();
 }
 const tarjetaU=u=>el('button',{className:'perfil',style:'--c:'+u.color,onclick:()=>elegirU(u)},
   el('span',{className:'av',textContent:u.avatar}),el('b',{textContent:nomCorto(u)}),el('small',{className:'rolb',textContent:u.rol==='docente'?'🔒':(u.curso||'')}));
@@ -1453,7 +1455,7 @@ function dibujaUsuarios(){
   const ests=USERS.filter(u=>u.rol==='estudiante'&&cubre(carpEnt,u.curso));
   const letras=[...new Set(ests.map(u=>letraEn(carpEnt,u.curso)).filter(Boolean))].sort();
   if(letraEnt!=='*'&&!letras.includes(letraEnt))letraEnt='*';
-  $('letras').hidden=letras.length<2;
+  $('letras').hidden=true;
   $('letras').replaceChildren(...['*',...letras].map(l=>{const b=el('button',{className:'cat',style:'--c:#20c997',textContent:l==='*'?tx('eligeLetra'):carpEnt+' '+l,onclick:()=>{letraEnt=l;dibujaUsuarios()}});b.setAttribute('aria-pressed',l===letraEnt);return b}));
   $('buscaU').hidden=ests.length<=12;
   const q=norm($('buscaU').value||'');
@@ -1495,7 +1497,7 @@ const INACTIVO={estudiante:10*60e3,docente:20*60e3};     // sin tocar la pantall
 const OCULTO={estudiante:30e3,docente:10*60e3};          // app minimizada o tablet bloqueada
 let tInact=null,ocultoDesde=0;
 function iniciarSesion(u,pin){
-  u.ajustes=u.ajustes||{};u.uso=u.uso||{};SES={id:u.id,pin,u};
+  normU(u);u.ajustes=u.ajustes||{};u.uso=u.uso||{};SES={id:u.id,pin,u};
   frase=[];cat='quiero';modoEnt=null;aplica();recargar(true);ir('menu');actividad();
 }
 function cerrarSesion(auto){
@@ -1524,19 +1526,16 @@ function opciones(cont,lista,tipo,sel,cb){
     b.onclick=()=>{cb(v);opciones(cont,lista,tipo,v,cb)};return b;
   }));
 }
-function llenaCurso(nv,lt,conEgresado){nv.replaceChildren(...NIVELES.concat(conEgresado?['Egresado']:[]).map(n=>new Option(n,n)));lt.replaceChildren(...LETRAS.map(l=>new Option(l||tx('sinLetra'),l)))}
+function llenaCurso(nv,conEgresado){nv.replaceChildren(...NIVELES.concat(conEgresado?['Egresado']:[]).map(n=>new Option(n,n)))}
 /* al crear un estudiante, el curso sale de las carpetas; la letra solo si la carpeta es un nivel (ej: "6° Básico") */
 function cursoCrear(){
   $('cNivel').replaceChildren(...carpetasCurso().map(c=>new Option(c,c)));
-  $('cLetra').replaceChildren(...LETRAS.map(l=>new Option(l||tx('sinLetra'),l)));
 }
 const conLetra=c=>NIVELES.includes(c);
-$('cNivel').onchange=()=>{$('cLetra').hidden=!conLetra($('cNivel').value)};
 function abrirCrear(){
   nu={rol:modoEnt==='doc'?'docente':'estudiante',avatar:AVS[0],color:COLS[0]};
   ['nom','apP','apM','pin1','pin2'].forEach(i=>$(i).value='');$('crErr').textContent='';
   cursoCrear();if(carpEnt&&[...$('cNivel').options].some(o=>o.value===carpEnt))$('cNivel').value=carpEnt;
-  $('cLetra').value='A';$('cLetra').hidden=!conLetra($('cNivel').value);
   pintaCrear();$('crear').showModal();
 }
 function pintaCrear(){
@@ -1558,7 +1557,7 @@ $('guardar').onclick=async()=>{
     if(!/^\d{4}$/.test(v('pin1'))){E.textContent=errTx('pin');$('pin1').focus();return}
     if(v('pin1')!==v('pin2')){E.textContent=errTx('pinIgual');$('pin2').focus();return}
     d.pin=v('pin1');
-  }else{const c=$('cNivel').value;if(!c){E.textContent=errTx('curso');return}d.curso=(conLetra(c)?c+' '+$('cLetra').value:c).trim()}
+  }else{const c=$('cNivel').value;if(!c){E.textContent=errTx('curso');return}d.curso=c}
   E.textContent='…';$('guardar').disabled=true;
   const r=await llamar('registrar',d);
   $('guardar').disabled=false;
@@ -1850,7 +1849,7 @@ function abrirSecEditor(d,e){
 async function pintaSecEd(){
   if(!SEC)SEC={clave:null,viejo:null,titulo:'',para:paraDeCarpeta(),pasos:[]};
   $('seTit').value=SEC.titulo;$('seIn').value='';$('seErr').textContent='';prevPaso();
-  const r=await llamar('listar');if(r.ok)USERS=r.usuarios;
+  const r=await llamar('listar');if(r.ok)USERS=r.usuarios.map(normU);
   const ests=USERS.filter(u=>u.rol==='estudiante');
   $('sePara').replaceChildren(new Option('👥 Todo el colegio','todos'),
     ...carpetasCurso().map(c=>new Option('📁 Todo '+c,'curso:'+c)),
@@ -2012,7 +2011,7 @@ async function pintaEquipo(){
   $('eqAviso').textContent=NUBE?'☁️ Lo que agreguen aquí se guarda en la nube y aparece al instante en los dispositivos del colegio. No suban fotos de estudiantes ni datos personales sin autorización escrita de la familia.':'💾 Modo local: lo que agreguen aquí se guarda solo en este dispositivo. Para compartirlo entre dispositivos, conecten la base de datos (ver supabase-setup.sql). No suban fotos de estudiantes sin autorización escrita de la familia.';
   CTtodas=CATS.map(c=>({id:c[0],es:c[1],c:c[3],e:c[4],ty:c[5]})).concat(ELEM.filter(e=>e.tipo==='cat').map(e=>({id:e.datos.id,es:e.datos.n,c:e.datos.c,e:e.datos.e,custom:true,para:e.datos.para})));
   ELEM.filter(e=>e.tipo==='color').forEach(e=>{const c=CTtodas.find(k=>k.id===e.clave);if(c&&e.datos&&e.datos.c){c.c=e.datos.c;c.cambiado=e.id}});
-  const r=await llamar('listar');if(r.ok)USERS=r.usuarios;
+  const r=await llamar('listar');if(r.ok)USERS=r.usuarios.map(normU);
   pintaCarpetas();pintaPara();pintaPc();pintaSwatches();pintaColores();pintaSecsEq();
   const fotos=fotosMapa();
   $('eqMapa').replaceChildren(...LUG.map(l=>{
@@ -2032,14 +2031,14 @@ function pintaCarpetas(){
   $('eqCarpetas').replaceChildren(...items.map(([k,t,s])=>{
     const b=el('button',{className:'carp',onclick:()=>{carpeta=k;PARA=[k];$('eqNuevaCarp').hidden=true;pintaEquipo()}},el('b',{textContent:t}),el('small',{textContent:s}));
     b.setAttribute('aria-pressed',k===carpeta);return b;
-  }),el('button',{className:'carp nueva',onclick:()=>{llenaCurso($('ncNivel'),$('ncLetra'));$('ncNivel').value='6° Básico';$('ncLetra').value='A';$('ncOtro').value='';$('eqNuevaCarp').hidden=false;$('ncNivel').focus()}},el('b',{textContent:'➕ Nueva carpeta'})));
+  }),el('button',{className:'carp nueva',onclick:()=>{llenaCurso($('ncNivel'));$('ncNivel').value='1° Medio';$('ncOtro').value='';$('eqNuevaCarp').hidden=false;$('ncNivel').focus()}},el('b',{textContent:'➕ Nueva carpeta'})));
   $('eqMiembrosT').textContent=carpeta==='todos'?'👥 Todos los integrantes':carpeta===CARP_EQ?'🧑‍🏫 Integrantes del equipo educativo':'🎒 Estudiantes de '+carpeta;
   $('eqBorraCarp').hidden=!carpetaExtra(carpeta);
   $('eqListaT').textContent='Lo publicado para '+(carpeta==='todos'?'todo el colegio':carpeta);
 }
 $('ncNo').onclick=()=>$('eqNuevaCarp').hidden=true;
 $('ncOk').onclick=async()=>{
-  const otro=$('ncOtro').value.trim(),n=otro||($('ncNivel').value+' '+$('ncLetra').value).trim();
+  const otro=$('ncOtro').value.trim(),n=otro||$('ncNivel').value;
   if(!n)return;
   if(n===CARP_EQ||carpetasCurso().includes(n)){toast('⚠️ Esa carpeta ya existe');return}
   if(await guardarEl('carpeta','carp:'+n,{n,para:['todos']})){$('eqNuevaCarp').hidden=true;carpeta=n;PARA=[n];pintaEquipo()}
@@ -2081,16 +2080,14 @@ let cdU=null;
 function abrirCurso(u){
   cdU=u;$('cdNom').textContent=u.avatar+' '+nomLargo(u)+' · ahora en '+(u.curso||'sin curso');$('cdErr').textContent='';
   const ops=[...new Set([...NIVELES,...carpetasCurso().filter(c=>!conLetra(c)&&!nivelDe(c)),'Egresado'])];
-  $('cdNivel').replaceChildren(...ops.map(c=>new Option(c,c)));$('cdLetra').replaceChildren(...LETRAS.map(l=>new Option(l||'Sin letra',l)));
-  const niv=nivelDe(u.curso)||(ops.includes(u.curso)?u.curso:'5° Básico');$('cdNivel').value=niv;$('cdLetra').value=nivelDe(u.curso)?letraDe(u.curso):'';
-  $('cdLetra').hidden=!conLetra($('cdNivel').value);
+  $('cdNivel').replaceChildren(...ops.map(c=>new Option(c,c)));
+  const niv=nivelDe(u.curso)||(ops.includes(u.curso)?u.curso:'5° Básico');$('cdNivel').value=niv;
   const ant=antCurso(u.curso);$('cdRepite').textContent='↩ Repite: vuelve a '+ant;$('cdRepite').hidden=!u.curso||ant===u.curso;
   $('cursoDlg').showModal();
 }
-$('cdNivel').onchange=()=>{$('cdLetra').hidden=!conLetra($('cdNivel').value)};
-$('cdRepite').onclick=()=>{const a=antCurso(cdU.curso);$('cdNivel').value=nivelDe(a);$('cdLetra').value=letraDe(a);$('cdLetra').hidden=false};
+$('cdRepite').onclick=()=>{const a=antCurso(cdU.curso);$('cdNivel').value=nivelDe(a)||a};
 $('cdOk').onclick=async()=>{
-  const n=$('cdNivel').value,c=conLetra(n)?(n+' '+$('cdLetra').value).trim():n;
+  const c=$('cdNivel').value;
   const r=await llamar('cambiarCurso',cdU.id,c);
   if(!r.ok){$('cdErr').textContent=ERR_ES(r.error);return}
   $('cursoDlg').close();toast('✔ '+cdU.nombre+' ahora está en '+c);pintaEquipo();
