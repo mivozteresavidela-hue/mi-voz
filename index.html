@@ -289,6 +289,14 @@ dialog h2{margin:0 0 12px;font-size:1.6rem}
 .pasos{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}
 .pasos li{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:var(--r-m);padding:10px 14px}
 .pasos .e{font-size:1.8rem}
+.vidH{margin:4px 0 8px;font-size:1.2rem}
+.vidBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:16px}
+.vidBtn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--r-m);border:2px solid var(--c);background:var(--cs,var(--bg));font:inherit;font-weight:700;font-size:1.05rem;text-align:left;cursor:pointer;color:var(--ink)}
+.vidBtn .play{width:40px;height:40px;flex:none;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:1rem}
+.vidDlg{max-width:960px}
+.vidDlg video{width:100%;border-radius:var(--r-m);background:#000;aspect-ratio:16/9;display:block}
+.vidDlg .falta{padding:14px;border-radius:var(--r-m);background:var(--bg);color:var(--mut)}
+#manual{max-width:720px}
 .opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .opt{width:52px;height:52px;border-radius:50%;border:3px solid transparent;background:var(--bg);font-size:1.7rem;padding:0}
 .opt[aria-pressed="true"]{border-color:var(--ink)}
@@ -375,7 +383,7 @@ body.hc #toast{background:#fff;color:#000}
   <div class="panel" id="panelDoc" hidden>
     <div class="perfiles" id="docentes"></div>
   </div>
-  <div class="fila"><button class="btn main" id="crearU" data-i="crearU" hidden>➕ Crear usuario</button><button class="btn" id="cambiaCol" data-i="cambiaCol" hidden>🏫 Cambiar código del colegio</button></div>
+  <div class="fila"><button class="btn main" id="crearU" data-i="crearU" hidden>➕ Crear usuario</button></div>
   <p class="sesion" data-i="sesionInfo">🔒 Al terminar, toca “Salir”. Si la tablet queda sin usar, la sesión se cierra sola.</p>
   <p class="pie centro" id="modoTxt" style="padding-top:6px"></p>
 </section>
@@ -511,6 +519,9 @@ body.hc #toast{background:#fff;color:#000}
     <div class="bl"><h3>3. Fotos de Mi colegio</h3><p class="ayuda" style="margin:0 0 6px">La app ya trae fotos de casi todos los lugares. Si subes una foto nueva, reemplaza a la incluida para todo el colegio (para volver a la original, bórrala en «Lo publicado» con la carpeta Todo el colegio).</p><div id="eqMapa"></div></div>
 
     <div class="bl"><h3 id="eqListaT">Lo publicado en esta carpeta</h3><div id="eqLista"></div></div>
+    <div class="bl" id="eqCodBl"><h3>🏫 Código del colegio</h3>
+      <p class="ayuda" style="margin:0 0 8px">El código se ingresa una sola vez en cada tablet o computador y solo se puede cambiar desde aquí. Este botón hace que <b>este dispositivo</b> vuelva a pedirlo. El código en sí se cambia en Supabase (SQL Editor), y después hay que escribirlo de nuevo en cada tablet.</p>
+      <button class="btn" id="cambiaCol">🏫 Cambiar código del colegio en este dispositivo</button></div>
     <div class="bl"><h3>Copia de seguridad</h3>
       <div class="fila izq"><button class="btn" id="eqExp">⬇️ Guardar copia</button><button class="btn" id="eqMig" hidden>⬆️ Subir lo creado con la versión anterior</button></div>
       <label for="eqImp">Cargar una copia (.json, también de versiones anteriores)</label><input type="file" id="eqImp" accept=".json,application/json"></div>
@@ -599,11 +610,20 @@ body.hc #toast{background:#fff;color:#000}
   <label for="rVel" data-i="vel">Velocidad de la voz</label><input type="range" id="rVel" min="0.5" max="1.2" step="0.05">
   <label class="chk"><input type="checkbox" id="cHc"> <span data-i="hc">Alto contraste</span></label>
   <label class="chk"><input type="checkbox" id="cQu"> <span data-i="quieto">Sin movimiento</span></label>
+  <label class="chk"><input type="checkbox" id="cSil"> <span data-i="silencio">Silenciar pictogramas</span></label>
+  <p class="ayuda" style="margin:-4px 0 6px 36px;font-size:.9rem;color:var(--mut)" data-i="silencio2">Los pictogramas no suenan al tocarlos. «Decir frase» sí se escucha.</p>
   <label class="chk"><input type="checkbox" id="cMu"> <span data-i="musica">Música al abrir la app</span></label>
   <div class="fila izq" style="margin-top:16px">
     <button class="btn main" data-close data-i="listo">Listo</button>
     <button class="btn" id="borraPerfil" data-i="borrarYo">Borrar mi usuario</button>
   </div>
+</dialog>
+
+<dialog id="vidDlg" class="vidDlg">
+  <h2 id="vidTit"></h2>
+  <video id="vidPlayer" controls playsinline preload="metadata"></video>
+  <p id="vidFaltaP" class="falta" hidden data-i="vidFalta">Este video todavía no está disponible.</p>
+  <div class="fila izq" style="margin-top:12px"><button class="btn main" data-close data-i="vidCerrar">Cerrar</button></div>
 </dialog>
 
 <dialog id="manual">
@@ -622,6 +642,8 @@ body.hc #toast{background:#fff;color:#000}
     <li><span class="e">⚙️</span><span data-i="m10"></span></li>
   </ol>
   <p style="color:var(--mut);font-size:.95rem" data-i="mNota"></p>
+  <h3 class="vidH" data-i="vidT">Videotutoriales</h3>
+  <div id="vidBox"></div>
   <button class="btn main" data-close data-i="mOk">Entendido</button>
 </dialog>
 
@@ -668,7 +690,8 @@ const mayus=s=>s?s[0].toUpperCase()+s.slice(1):s;
 let LANG=LS.get('lang','es')==='en'?'en':'es';
 const I18N={
   lema:['Una forma de comunicar, elegir y expresarte.','A way to communicate, choose and express yourself.'],comenzar:['Comenzar','Start'],
-  musica:['Música al abrir la app','Music when the app opens'],soyEst2:['Elige tu curso y tu nombre','Choose your class and your name'],soyDoc2:['Docentes y profesionales','Teachers and staff'],
+  musica:['Música al abrir la app','Music when the app opens'],silencio:['Silenciar pictogramas','Mute pictograms'],silencio2:['Los pictogramas no suenan al tocarlos. «Decir frase» sí se escucha.','Pictograms make no sound when tapped. “Say sentence” still speaks.'],
+  vidT:['Videotutoriales','Video tutorials'],vidEst:['Tutorial estudiantes','Student tutorial'],vidDoc:['Tutorial docentes','Teacher tutorial'],vidCerrar:['Cerrar','Close'],vidFalta:['Este video todavía no está disponible.','This video is not available yet.'],vidEst1:['Cómo usar Mi Voz','How to use Mi Voz'],vidDoc1:['Mi Voz para el equipo docente','Mi Voz for teachers'],soyEst2:['Elige tu curso y tu nombre','Choose your class and your name'],soyDoc2:['Docentes y profesionales','Teachers and staff'],
   t_sec:['Secuencias visuales','Visual sequences'],t_sec2:['Sigue instrucciones paso a paso','Follow step-by-step instructions'],t_sec3:['Toca una secuencia y sigue cada paso.','Tap a sequence and follow each step.'],
   setupT:['Configurar este dispositivo','Set up this device'],setupP:['Escribe el código del colegio. Se pide una sola vez en cada computador o tablet.','Type the school code. It is asked only once on each computer or tablet.'],
   codColL:['Código del colegio','School code'],continuar:['Continuar','Continue'],
@@ -716,7 +739,7 @@ const I18N={
   m7:['En “Quiero decir” y “Evaluaciones” hay frases listas: tócalas y se dicen solas.','“I want to say” and “Tests” have ready-made sentences: tap them and they are spoken.'],
   m8:['En “Secuencias visuales” están las instrucciones paso a paso que deja tu profe.','“Visual sequences” has the step-by-step instructions your teacher leaves you.'],
   m9:['En “Mi colegio” ves fotos de los lugares y eliges a dónde quieres ir.','In “My school” you see photos of the places and choose where you want to go.'],
-  m10:['En Ajustes cambias el idioma, el tamaño, la velocidad, el contraste, el movimiento y la música.','In Settings you change the language, size, speed, contrast, motion and music.'],
+  m10:['En Ajustes cambias el idioma, el tamaño, la velocidad, el contraste, el movimiento, la música y puedes silenciar los pictogramas.','In Settings you change the language, size, speed, contrast, motion and music, and you can mute the pictograms.'],
   mNota:['Para docentes y familias: la voz, el dictado y los pictogramas necesitan internet. Se recomienda Chrome o Microsoft Edge. El dictado por voz usa el servicio del navegador (Google o Microsoft).','For teachers and families: voice, dictation and pictograms need the internet. Chrome or Microsoft Edge are recommended. Dictation uses the browser’s service (Google or Microsoft).'],
   mOk:['Entendido','Got it'],
   e_colegio:['El código del colegio no es correcto.','The school code is not correct.'],e_clave:['Clave incorrecta. Inténtalo otra vez.','Wrong code. Try again.'],
@@ -1048,7 +1071,12 @@ async function arasaac(l,modo,q){
   try{const r=await fetch('https://api.arasaac.org/v1/pictograms/'+l+'/'+modo+'/'+encodeURIComponent(q));if(!r.ok)return 0;const j=await r.json();return(j&&j[0]&&j[0]._id)||0}
   catch(e){return null}
 }
+/* Pictograma fijo de cada palabra de fábrica (revisados uno a uno en ARASAAC, diciembre 2026).
+   Clave: "categoría:palabra" → número del pictograma en arasaac.org. Las palabras nuevas que agrega
+   el equipo educativo se siguen buscando solas. */
+const PIC_ID={"personas:yo":2617,"personas:tú":2608,"personas:él":6480,"personas:ella":7029,"personas:nosotros":7185,"personas:nosotras":7183,"personas:ustedes":7306,"personas:ellos":7032,"personas:ellas":7030,"personas:profe":2456,"personas:profesora":2456,"personas:profesor":2457,"personas:educadora":36275,"personas:asistente":38378,"personas:fonoaudióloga":2454,"personas:psicóloga":3377,"personas:terapeuta":38778,"personas:director":4631,"personas:directora":4632,"personas:inspector":5098,"personas:inspectora":6995,"personas:enfermera":2375,"personas:doctor":2467,"personas:compañero":39421,"personas:compañera":39422,"personas:compañeros":7062,"personas:amigo":8487,"personas:amiga":8486,"personas:amigos":2255,"personas:curso":5913,"personas:todos":5596,"personas:alguien":37779,"personas:mamá":2458,"personas:papá":2497,"personas:hermano":2423,"personas:hermana":2422,"personas:abuelo":2244,"personas:abuela":2243,"personas:tío":30255,"personas:tía":30271,"personas:primo":30340,"personas:prima":30357,"personas:bebé":2275,"personas:familia":2392,"personas:niño":2485,"personas:niña":2484,"personas:niños":6975,"personas:mascota":25654,"personas:perro":2517,"personas:gato":2406,"acciones:querer":5441,"acciones:necesitar":37160,"acciones:poder":11750,"acciones:tener":7271,"acciones:estar":5466,"acciones:ser":5581,"acciones:ir":2432,"acciones:venir":11708,"acciones:hacer":11749,"acciones:participar":11475,"acciones:leer":7141,"acciones:escribir":2380,"acciones:dibujar":8088,"acciones:pintar":2348,"acciones:colorear":2348,"acciones:cortar":2547,"acciones:pegar":2511,"acciones:contar":2714,"acciones:sumar":5868,"acciones:restar":5841,"acciones:calcular":8518,"acciones:medir":5510,"acciones:copiar":21559,"acciones:borrar":2286,"acciones:jugar":2439,"acciones:correr":2719,"acciones:saltar":2804,"acciones:caminar":3251,"acciones:lanzar":6542,"acciones:patear":6977,"acciones:atrapar":8188,"acciones:nadar":6568,"acciones:andar en bicicleta":2277,"acciones:ganar":7218,"acciones:perder":19533,"acciones:comer":2349,"acciones:beber":2276,"acciones:tomar":2276,"acciones:almorzar":28207,"acciones:cocinar":2342,"acciones:probar":28414,"acciones:dormir":2369,"acciones:despertarse":8988,"acciones:descansar":3299,"acciones:vestirse":2781,"acciones:lavarse las manos":8975,"acciones:cepillarse los dientes":26744,"acciones:sentarse":25081,"acciones:pararse":6548,"acciones:quedarse":27542,"acciones:escuchar":2381,"acciones:mirar":2474,"acciones:ver":2474,"acciones:oler":2486,"acciones:tocar":3293,"acciones:sentir":30196,"acciones:hablar":3345,"acciones:decir":9692,"acciones:preguntar":9840,"acciones:responder":9030,"acciones:llamar":6518,"acciones:cantar":2315,"acciones:bailar":2652,"acciones:aplaudir":4563,"acciones:reír":13354,"acciones:llorar":3239,"acciones:abrazar":6023,"acciones:saludar":6610,"acciones:ayudar":4570,"acciones:compartir":15361,"acciones:esperar":8109,"acciones:levantar la mano":9034,"acciones:pedir":5441,"acciones:dar":17038,"acciones:traer":7280,"acciones:llevar":6139,"acciones:buscar":6946,"acciones:encontrar":5990,"acciones:mostrar":11308,"acciones:elegir":6483,"acciones:usar":15485,"acciones:cambiar":8053,"acciones:abrir":24825,"acciones:cerrar":2697,"acciones:guardar":5514,"acciones:sacar":5568,"acciones:poner":6627,"acciones:ordenar":2872,"acciones:limpiar":3351,"acciones:botar":38226,"acciones:armar":8102,"acciones:construir":2713,"acciones:pensar":8662,"acciones:aprender":8029,"acciones:estudiar":2387,"acciones:practicar":15475,"acciones:entender":11697,"acciones:saber":9034,"acciones:recordar":11357,"acciones:olvidar":26258,"acciones:repetir":11752,"acciones:terminar":5358,"acciones:empezar":5431,"acciones:entrar":2742,"acciones:salir":2806,"acciones:subir":6617,"acciones:bajar":6053,"acciones:llegar":11708,"acciones:volver":6248,"acciones:viajar":4671,"acciones:comprar":6457,"acciones:pagar":6457,"acciones:esconderse":4642,"conectores:y":3047,"conectores:o":3037,"conectores:pero":11377,"conectores:porque":11348,"conectores:cuando":22621,"conectores:entonces":13080,"conectores:después":13080,"conectores:a":3021,"conectores:para":7194,"conectores:de":7074,"conectores:al":11709,"conectores:del":11712,"conectores:con":7064,"conectores:sin":7813,"conectores:en":7034,"conectores:el":8476,"conectores:la":8476,"conectores:los":8477,"conectores:las":8477,"conectores:un":8474,"conectores:una":8474,"conectores:mi":2617,"conectores:mis":12266,"conectores:tu":2608,"conectores:su":12272,"conectores:también":11591,"conectores:muy":25708,"conectores:ahora":13026,"conectores:antes":13028,"conectores:hoy":7131,"conectores:mañana":7152,"conectores:ayer":6926,"conectores:aquí":5382,"conectores:allá":5375,"conectores:arriba":5388,"conectores:abajo":5355,"conectores:dentro":5439,"conectores:fuera":5475,"conectores:al lado":5367,"conectores:todo":5596,"conectores:nada":29839,"conectores:hay":10726,"conectores:grande":4658,"conectores:pequeño":4716,"conectores:tener":7271,"conectores:estar":5466,"conectores:ir":2432,"conectores:ser":5581,"emociones:feliz":9907,"emociones:contento":3245,"emociones:triste":2606,"emociones:enojado":2374,"emociones:asustado":2261,"emociones:cansado":2314,"emociones:aburrido":2245,"emociones:tranquilo":31310,"emociones:nervioso":11312,"emociones:preocupado":26985,"emociones:orgulloso":31408,"emociones:sorprendido":2574,"emociones:emocionado":39090,"emociones:avergonzado":6922,"emociones:confundido":2352,"emociones:frustrado":36341,"emociones:celoso":30630,"emociones:tímido":8707,"emociones:valiente":36163,"emociones:cariñoso":8020,"emociones:relajado":37144,"emociones:inquieto":38930,"emociones:mareado":2464,"emociones:enfermo":7040,"emociones:miedo":10261,"emociones:bien":5397,"emociones:mal":5504,"emociones:más o menos":37183,"emociones:me duele":2367,"emociones:quiero un abrazo":4550,"necesidades:agua":2248,"necesidades:comida":4611,"necesidades:baño":6929,"necesidades:ayuda":12252,"necesidades:pausa":24503,"necesidades:descansar":3299,"necesidades:silencio":5936,"necesidades:espacio":31664,"necesidades:tiempo":22631,"necesidades:hambre":7272,"necesidades:sed":7273,"necesidades:sueño":37682,"necesidades:calor":35561,"necesidades:frío":4652,"necesidades:pañuelo":8647,"necesidades:remedio":8163,"necesidades:curita":3404,"necesidades:chaqueta":4872,"necesidades:lentes":3329,"necesidades:audífonos":5915,"necesidades:abrazo":4550,"necesidades:enfermería":9918,"colegio:sala":9815,"colegio:patio":6204,"colegio:biblioteca":3065,"colegio:computación":2487,"colegio:capilla":29963,"colegio:kiosko":2956,"colegio:comedor":5970,"colegio:casino":39254,"colegio:gimnasio":6186,"colegio:enfermería":9918,"colegio:oficina":9092,"colegio:inspectoría":5983,"colegio:recreo":6204,"colegio:clase":5913,"colegio:horario":6012,"colegio:tarea":11228,"colegio:prueba":33114,"colegio:pizarra":2526,"colegio:mesa":3129,"colegio:silla":3155,"colegio:puesto":36285,"colegio:mochila":2475,"colegio:puerta":3244,"colegio:ventana":2611,"colegio:timbre":2592,"colegio:fila":7102,"colegio:uniforme":3229,"colegio:buzo":2332,"colegio:acto":9913,"colegio:paseo":4670,"colegio:furgón":3275,"colegio:bus":2262,"colegio:casa":2317,"colegio:lenguaje":10259,"colegio:matemática":10260,"colegio:ciencias":35437,"colegio:historia":32634,"colegio:inglés":32705,"colegio:música":11311,"colegio:arte":13634,"colegio:educación física":10258,"colegio:tecnología":11459,"colegio:religión":24471,"colegio:orientación":4708,"colegio:taller":6225,"materiales:lápiz":2440,"materiales:goma":6939,"materiales:cuaderno":2359,"materiales:libro":2450,"materiales:tijeras":2591,"materiales:pegamento":2510,"materiales:regla":2815,"materiales:lápices de colores":17016,"materiales:plumón":3246,"materiales:hoja":8349,"materiales:carpeta":3233,"materiales:estuche":8575,"materiales:sacapuntas":2553,"materiales:cartulina":17208,"materiales:plasticina":2529,"materiales:pincel":2523,"materiales:témpera":2348,"materiales:cinta adhesiva":27681,"materiales:calculadora":5419,"materiales:diccionario":7024,"materiales:computador":2487,"materiales:tablet":30223,"materiales:pelota":3241,"materiales:juguete":9813,"materiales:botella":2288,"materiales:lonchera":31091,"materiales:rojo":2808,"materiales:azul":4869,"materiales:amarillo":2648,"materiales:verde":4886,"materiales:naranja":2888,"materiales:morado":2907,"materiales:rosado":2807,"materiales:celeste":3355,"materiales:café":2923,"materiales:gris":3340,"materiales:negro":2886,"materiales:blanco":2662,"materiales:dorado":2739,"materiales:plateado":2827,"social:sí":5584,"social:no":5526,"social:hola":6009,"social:chao":5896,"social:buenos días":6944,"social:buenas tardes":6943,"social:gracias":8129,"social:por favor":8195,"social:perdón":11625,"social:de nada":3245,"social:permiso":34286,"social:más":3220,"social:menos":3200,"social:otra vez":37162,"social:listo":17004,"social:terminé":28429,"social:no entiendo":27363,"social:no sé":7180,"social:tal vez":11696,"social:espera":16091,"social:me gusta":21917,"social:no me gusta":38890,"social:me toca":7158,"social:tu turno":7158,"social:¿me ayudas?":4570,"social:¿puedo?":11750,"social:¿jugamos?":2439,"social:te quiero":11178,"social:felicitaciones":7269,"social:feliz cumpleaños":3087,"social:¡alto!":7195,"social:qué":11351,"social:quién":9853,"social:dónde":7764,"social:cuándo":22621,"social:por qué":24763,"social:cómo":12313,"social:cuánto":24731,"social:cuál":26022,"social:¿qué hora es?":7129,"social:¿cómo estás?":9847,"social:¿qué es esto?":22620,"alimentos:manzana":2462,"alimentos:plátano":2530,"alimentos:naranja":2888,"alimentos:pera":2561,"alimentos:uvas":3247,"alimentos:frutilla":2400,"alimentos:sandía":2557,"alimentos:melón":2469,"alimentos:durazno":2468,"alimentos:kiwi":2955,"alimentos:piña":2525,"alimentos:limón":3022,"alimentos:palta":8009,"alimentos:tomate":2594,"alimentos:lechuga":2446,"alimentos:zanahoria":2619,"alimentos:papa":2503,"alimentos:choclo":7150,"alimentos:brócoli":23853,"alimentos:pepino":2847,"alimentos:pan":2494,"alimentos:arroz":6911,"alimentos:fideos":8652,"alimentos:papas fritas":2505,"alimentos:sopa":2573,"alimentos:cazuela":11210,"alimentos:ensalada":2377,"alimentos:pollo":2534,"alimentos:carne":2316,"alimentos:pescado":2519,"alimentos:huevo":2427,"alimentos:queso":2541,"alimentos:jamón":2433,"alimentos:porotos":3294,"alimentos:lentejas":2448,"alimentos:sándwich":2281,"alimentos:completo":7201,"alimentos:empanada":8310,"alimentos:pizza":2527,"alimentos:hamburguesa":2419,"alimentos:leche":2445,"alimentos:yogur":2618,"alimentos:jugo":11463,"alimentos:té":29802,"alimentos:cereal":34749,"alimentos:mantequilla":2461,"alimentos:mermelada":2470,"alimentos:miel":2911,"alimentos:galletas":8312,"alimentos:queque":8042,"alimentos:torta":2579,"alimentos:chocolate":2334,"alimentos:helado":35209,"alimentos:dulces":2686,"alimentos:sal":25576,"alimentos:azúcar":25560,"alimentos:desayuno":4626,"alimentos:colación":37841,"alimentos:almuerzo":4611,"alimentos:once":37841,"alimentos:cena":4592,"alimentos:cuchara":2362,"alimentos:tenedor":2588,"alimentos:cuchillo":3237,"alimentos:plato":2532,"alimentos:vaso":2610,"alimentos:servilleta":2569,"alimentos:rico":32340,"alimentos:dulce":4636,"alimentos:salado":4739,"alimentos:caliente":4583,"evaluacion:prueba":33114,"evaluacion:pregunta":7217,"evaluacion:respuesta":39692,"evaluacion:instrucción":34705,"evaluacion:alternativa":14670,"evaluacion:verdadero":34641,"evaluacion:falso":34639,"evaluacion:letra A":3021,"evaluacion:letra B":3023,"evaluacion:letra C":3024,"evaluacion:letra D":3025,"evaluacion:nota":7187,"evaluacion:hoja":8349,"evaluacion:borrador":2409,"evaluacion:calculadora":5419,"evaluacion:uno":2627,"evaluacion:dos":2628,"evaluacion:tres":2629,"evaluacion:cuatro":2630,"evaluacion:cinco":2631,"evaluacion:seis":2632,"evaluacion:siete":2633,"evaluacion:ocho":2634,"evaluacion:nueve":2635,"evaluacion:diez":7025,"evaluacion:revisar":6998,"evaluacion:entregar":17038,"evaluacion:terminar":5358,"docentes:mira":2474,"docentes:escucha":2381,"docentes:silencio":5936,"docentes:siéntate":25081,"docentes:levántate":6548,"docentes:fila":7102,"docentes:espera tu turno":8109,"docentes:levanta la mano":9034,"docentes:turno":7158,"docentes:grupo":37543,"docentes:pareja":7062,"docentes:solo":39421,"docentes:lee":7141,"docentes:escribe":2380,"docentes:dibuja":8088,"docentes:colorea":2348,"docentes:recorta":2547,"docentes:pega":2511,"docentes:une":8243,"docentes:marca":39451,"docentes:encierra":6285,"docentes:señala":6612,"docentes:ordena":2872,"docentes:copia":21559,"docentes:responde":9030,"docentes:piensa":8662,"docentes:repite":11752,"docentes:abre el libro":9820,"docentes:saca el cuaderno":2359,"docentes:guarda":5514,"docentes:ordena tu puesto":2872,"docentes:lávate las manos":8975,"docentes:respira":34377,"docentes:tranquilo":32826,"docentes:cuidado":25618,"docentes:inténtalo":26144,"docentes:termina":5358,"docentes:bien hecho":5397,"docentes:muy bien":5397,"docentes:ejemplo":8579,"docentes:página":20115,"docentes:vamos":2432,"docentes:a jugar":2439,"docentes:a comer":2349,"docentes:a ordenar":2872};
 function buscaPic(p){
+  const fijo=PIC_ID[p.lemaDe||p.id];if(fijo)return Promise.resolve(fijo);
   const q=String(p.q||p.es),l=p.ql||'es',k=l+':'+q+'|'+(p.x?'':(p.en||''));
   if(k in cache)return Promise.resolve(cache[k]);
   if(PEND[k])return PEND[k];
@@ -1381,7 +1409,7 @@ function ir(id){
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){ir(g.dataset.go);return}
   if(e.target.closest('[data-ajustes]'))abrirAjustes();
-  if(e.target.closest('[data-manual]'))$('manual').showModal();
+  if(e.target.closest('[data-manual]')){pintaVideos();$('manual').showModal()}
   const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close();
 });
 
@@ -1393,13 +1421,12 @@ $('codOk').onclick=async()=>{
   if(r.ok){$('codErr').textContent='';$('codCol').value='';recargar();ir('entrar')}
   else{if(r.error==='colegio')LS.del('colegio');$('codErr').textContent=errTx(r.error)}
 };
-$('cambiaCol').onclick=()=>{if(confirm(tx('cambiaCol')+'?')){LS.del('colegio');ir('setup')}};
+$('cambiaCol').onclick=()=>{if(!esDoc())return;if(confirm('¿Cambiar el código del colegio en este dispositivo? Se cerrará la sesión y se pedirá el código otra vez.')){LS.del('colegio');cerrarSesion(false);ir('setup')}};
 
 /* ---------- elegir usuario: primero "soy estudiante / equipo", luego el curso ---------- */
 let modoEnt=null,carpEnt=LS.get('carpEnt',''),letraEnt='*';
 async function pintaEntrar(){
-  $('cambiaCol').hidden=!NUBE;
-  $('modoTxt').textContent=tx(NUBE?'modoNube':'modoLocal');
+    $('modoTxt').textContent=tx(NUBE?'modoNube':'modoLocal');
   const r=await llamar('listar');
   if(!r.ok){
     if(r.error==='colegio'){LS.del('colegio');ir('setup');return}
@@ -1539,7 +1566,7 @@ $('guardar').onclick=async()=>{
   $('crear').close();toast(tx(doc?'creadoDoc':'creado'));
   if(!doc){carpEnt=$('cNivel').value;LS.set('carpEnt',carpEnt)}
   iniciarSesion(r.usuario,d.pin);
-  $('manual').showModal();   // el "¿Cómo se usa?" aparece recién creado el usuario
+  pintaVideos();$('manual').showModal();   // el "¿Cómo se usa?" aparece recién creado el usuario
 };
 
 /* ---------- menú ---------- */
@@ -1559,20 +1586,20 @@ function aplica(){
 }
 function abrirAjustes(){
   if(!SES)return;const a=aj();
-  $('rTam').value=a.tam||130;$('rVel').value=a.vel||.85;$('cHc').checked=!!a.hc;$('cQu').checked=!!a.quieto;$('cMu').checked=musicaOn();$('sLang').value=LANG;
+  $('rTam').value=a.tam||130;$('rVel').value=a.vel||.85;$('cHc').checked=!!a.hc;$('cQu').checked=!!a.quieto;$('cSil').checked=!!a.mudo;$('cMu').checked=musicaOn();$('sLang').value=LANG;
   $('borraPerfil').hidden=!esDoc();
   $('aju').showModal();
 }
 let tA;
 function cambia(){
   const a=SES.u.ajustes,antes=LANG;
-  a.tam=+$('rTam').value;a.vel=+$('rVel').value;a.hc=$('cHc').checked;a.quieto=$('cQu').checked;a.lang=$('sLang').value;delete a.genero;
+  a.tam=+$('rTam').value;a.vel=+$('rVel').value;a.hc=$('cHc').checked;a.quieto=$('cQu').checked;a.mudo=$('cSil').checked;a.lang=$('sLang').value;delete a.genero;
   const id=SES.id,pin=SES.pin;
   aplica();clearTimeout(tA);tA=setTimeout(()=>llamar('ajustes',a,id,pin),800);
   if(antes!==LANG){if(VISTA==='app'){pintaCats();pintaGrid();pintaFrase()}if(VISTA==='menu')pintaMenu();if(VISTA==='mapa')pintaMapa();if(VISTA==='secs')pintaSecs()}
 }
 ['rTam','rVel'].forEach(id=>$(id).addEventListener('input',cambia));
-['cHc','cQu','sLang'].forEach(id=>$(id).addEventListener('change',cambia));
+['cHc','cQu','cSil','sLang'].forEach(id=>$(id).addEventListener('change',cambia));
 $('cMu').addEventListener('change',()=>{LS.set('musica',$('cMu').checked?1:0);if($('cMu').checked)tocarMusica();else pararMusica()});
 $('rVel').addEventListener('change',()=>decir(tx('vozPrueba')));
 $('borraPerfil').onclick=async()=>{
@@ -1582,12 +1609,43 @@ $('borraPerfil').onclick=async()=>{
 };
 
 /* =====================================================================
+   VIDEOTUTORIALES (manual de uso)
+   Los archivos van en el repositorio, en estas carpetas:
+     videos/estudiantes/   → los ven todos
+     videos/docentes/      → solo el equipo educativo
+   Para agregar otro video, súbelo a su carpeta y copia una línea aquí.
+   ===================================================================== */
+const VIDEOS={
+  estudiantes:[{t:'vidEst1',src:'videos/estudiantes/Tutorial_Mi_Voz_Estudiantes.mp4'}],
+  docentes:[{t:'vidDoc1',src:'videos/docentes/Tutorial_Mi_Voz_Equipo_Docente.mp4'}]
+};
+// Si el video no está junto a este archivo, se busca en los sitios publicados
+const VID_RESPALDO=['https://jor-dssj.github.io/mi-voz/','https://jor-dssj.github.io/caa-app/'];
+function pararVideos(){const v=$('vidPlayer');if(v){v.pause();v.removeAttribute('src');v.load()}}
+function pintaVideos(){
+  const bs=[['estudiantes','vidEst','🎒','var(--verde)','var(--verde-s)'],['docentes','vidDoc','🧑‍🏫','var(--vio)','var(--vio-s)']];
+  $('vidBox').replaceChildren(el('div',{className:'vidBtns'},...bs.map(([k,t,e,c,cs])=>el('button',{className:'vidBtn',style:'--c:'+c+';--cs:'+cs,onclick:()=>abrirVideo(k,t)},
+    el('span',{className:'play',textContent:'▶'}),el('span',{className:'tt',textContent:e+' '+tx(t)})))));
+}
+function abrirVideo(k,t){
+  const v=VIDEOS[k][0],P=$('vidPlayer'),fuentes=[v.src].concat(VID_RESPALDO.map(b=>b+v.src));let n=0;
+  $('vidTit').textContent=tx(t);$('vidFaltaP').hidden=true;P.hidden=false;
+  P.onerror=()=>{if(++n<fuentes.length){P.src=fuentes[n];P.play().catch(()=>{})}else{P.hidden=true;$('vidFaltaP').hidden=false}};
+  P.src=fuentes[0];$('vidDlg').showModal();
+  if('speechSynthesis' in window)speechSynthesis.cancel();pararMusica();
+  P.play().catch(()=>{});
+}
+$('vidDlg').addEventListener('close',()=>{if(!$('vidDlg').open)pararVideos()});
+
+
+/* =====================================================================
    PICTOGRAMAS
    ===================================================================== */
 const vozDe=p=>p.cat==='docentes'?'es':LANG;
 function etiqueta(p){const F=formas([...frase,p]);return F[F.length-1].txt}
 function actualizaEtiquetas(){document.querySelectorAll('#grid .card').forEach(b=>{if(b._p)b.querySelector('.t').textContent=etiqueta(b._p)})}
-function tocarPicto(p,b){pop(b);decirUno(etiqueta(p),vozDe(p),b);frase.push(p);pintaFrase();actualizaEtiquetas()}
+const mudo=()=>!!aj().mudo;
+function tocarPicto(p,b){pop(b);if(!mudo())decirUno(etiqueta(p),vozDe(p),b);frase.push(p);pintaFrase();actualizaEtiquetas()}
 function mkCard(p){
   const b=el('button',{className:'card'+(p.m?' m-'+p.m:''),style:'--c:'+col(p.cat)});
   const pic=el('span',{className:'pic'});
@@ -1655,7 +1713,7 @@ function arrastrar(e,d){
   };
   d.onpointerup=d.onpointercancel=()=>{
     d.classList.remove('arr');d.onpointermove=d.onpointerup=d.onpointercancel=null;
-    if(!movio){pop(d);decirUno(formas(frase)[i].txt,vozDe(frase[i]),d);return}
+    if(!movio){pop(d);if(!mudo())decirUno(formas(frase)[i].txt,vozDe(frase[i]),d);return}
     pintaFrase();actualizaEtiquetas();
   };
 }
@@ -1962,7 +2020,7 @@ async function pintaEquipo(){
     i.onchange=async()=>{if(!i.files[0])return;i.disabled=true;try{await guardarEl('foto',l[0],{lugar:l[0],img:await reduce(i.files[0],800)})}catch(e){toast('⚠️ No se pudo leer la foto')}i.disabled=false};
     return el('div',{className:'item'},el('span',{textContent:l[3]+' '+l[1]+(fotos[l[0]]?' · foto propia ✔':FOTO_LUG[l[0]]?' · foto incluida':' · sin foto')}),i);
   }));
-  pintaUsuariosEq();pintaCreados();
+  pintaUsuariosEq();pintaCreados();$('eqCodBl').hidden=!NUBE;
   const v=LS.get('cfg',null);$('eqMig').hidden=!(NUBE&&v&&((v.cats||[]).length||(v.words||[]).length||(v.frases||[]).length||Object.keys(v.fotos||{}).length));
 }
 /* ---- carpetas + integrantes ---- */
