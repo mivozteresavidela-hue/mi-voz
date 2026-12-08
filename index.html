@@ -318,6 +318,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;font-weight:600;max-width:90vw;text-align:center;box-shadow:var(--sh2)}
 body.hc #toast{background:#fff;color:#000}
 #toast.on{opacity:1}
+/* marca de agua: no recibe toques ni tapa botones */
+#marcaUCN{position:fixed;left:10px;bottom:8px;z-index:50;pointer-events:none;user-select:none;font-size:11px;line-height:1.2;color:var(--ink);opacity:.45;background:rgba(255,255,255,.6);padding:3px 8px;border-radius:999px;max-width:calc(100vw - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.hc #marcaUCN{background:#000;color:#fff;opacity:.7}
+body{padding-bottom:30px}
+@media print{#marcaUCN{display:none}}
+@media (max-width:560px){#marcaUCN .mL{display:none}}
 </style>
 </head>
 <body>
@@ -618,6 +624,8 @@ body.hc #toast{background:#fff;color:#000}
     <button class="btn" id="borraPerfil" data-i="borrarYo">Borrar mi usuario</button>
   </div>
 </dialog>
+
+<div id="marcaUCN" aria-hidden="true">🎓 Creado por estudiantes de la UCN<span class="mL"> · Universidad Católica del Norte</span></div>
 
 <dialog id="vidDlg" class="vidDlg">
   <h2 id="vidTit"></h2>
@@ -1619,7 +1627,7 @@ const VIDEOS={
   docentes:[{t:'vidDoc1',src:'videos/docentes/Tutorial_Mi_Voz_Equipo_Docente.mp4'}]
 };
 // Si el video no está junto a este archivo, se busca en los sitios publicados
-const VID_RESPALDO=['https://jor-dssj.github.io/mi-voz/','https://jor-dssj.github.io/caa-app/'];
+const VID_RESPALDO=['https://mivozteresavidela-hue.github.io/mi-voz/'];
 function pararVideos(){const v=$('vidPlayer');if(v){v.pause();v.removeAttribute('src');v.load()}}
 function pintaVideos(){
   const bs=[['estudiantes','vidEst','🎒','var(--verde)','var(--verde-s)'],['docentes','vidDoc','🧑‍🏫','var(--vio)','var(--vio-s)']];
